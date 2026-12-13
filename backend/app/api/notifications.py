@@ -3,6 +3,7 @@ from fastapi.responses import PlainTextResponse
 from sqlalchemy import desc
 from sqlalchemy.orm import Session, joinedload
 
+from app.api.deps import get_current_user
 from app.core.config import get_settings
 from app.database.session import get_db
 from app.models.models import Notification
@@ -37,7 +38,7 @@ def _serialize_notification(n: Notification) -> NotificationOut:
     )
 
 
-@router.get("", response_model=list[NotificationOut])
+@router.get("", response_model=list[NotificationOut], dependencies=[Depends(get_current_user)])
 def list_notifications(
     status: str | None = Query(default=None),
     limit: int = Query(default=100, ge=1, le=500),
@@ -50,7 +51,7 @@ def list_notifications(
     return [_serialize_notification(n) for n in rows]
 
 
-@router.get("/status")
+@router.get("/status", dependencies=[Depends(get_current_user)])
 def notification_integration_status(db: Session = Depends(get_db)):
     settings = get_settings()
     missing = []
@@ -84,7 +85,7 @@ def notification_integration_status(db: Session = Depends(get_db)):
     }
 
 
-@router.post("/test", response_model=NotificationOut)
+@router.post("/test", response_model=NotificationOut, dependencies=[Depends(get_current_user)])
 def send_test_notification(
     payload: TestNotificationRequest | None = None,
     db: Session = Depends(get_db),
@@ -110,7 +111,7 @@ def send_test_notification(
     return _serialize_notification(notif)
 
 
-@router.post("/{notification_id}/retry", response_model=NotificationOut)
+@router.post("/{notification_id}/retry", response_model=NotificationOut, dependencies=[Depends(get_current_user)])
 def retry_failed_notification(notification_id: int, db: Session = Depends(get_db)):
     try:
         notif = retry_notification(db, notification_id)
@@ -119,7 +120,7 @@ def retry_failed_notification(notification_id: int, db: Session = Depends(get_db
         raise HTTPException(status_code=400, detail=str(exc))
 
 
-@router.post("/verify")
+@router.post("/verify", dependencies=[Depends(get_current_user)])
 def verify_meta_whatsapp():
     """Live verification against Meta Graph API for access token & phone number ID."""
     return verify_whatsapp_credentials()

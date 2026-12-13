@@ -65,7 +65,7 @@ def _configure_oauthlib_for_local_dev() -> None:
         os.environ["OAUTHLIB_INSECURE_TRANSPORT"] = "1"
 
 
-def generate_google_auth_url() -> tuple[str, str]:
+def generate_google_auth_url(user_id: int | None = None) -> tuple[str, str]:
     settings = get_settings()
     if not settings.is_google_oauth_configured:
         raise ValueError(
@@ -89,23 +89,40 @@ def generate_google_auth_url() -> tuple[str, str]:
     _oauth_states[state] = {
         "expiry": datetime.now(timezone.utc) + timedelta(minutes=15),
         "code_verifier": getattr(flow, "code_verifier", None),
+        "user_id": user_id,
     }
     return auth_url, state
 
 
-def complete_google_oauth_callback(db: Session, user: User, code: str, state: str | None) -> GmailConnection:
+def complete_google_oauth_callback(
+    db: Session,
+    user: User | None,
+    code: str,
+    state: str | None,
+) -> GmailConnection:
     settings = get_settings()
     if not settings.is_google_oauth_configured:
         raise ValueError("Google OAuth credentials are not configured in .env.")
 
     _configure_oauthlib_for_local_dev()
-    # Validate CSRF state and retrieve PKCE code_verifier
+    # Validate CSRF state and retrieve PKCE code_verifier & initiating user_id
     code_verifier: str | None = None
+    state_user_id: int | None = None
     if state:
         state_record = _oauth_states.pop(state, None)
         if not state_record or datetime.now(timezone.utc) > state_record["expiry"]:
             raise ValueError("Invalid or expired OAuth state parameter. Please restart Gmail connection.")
         code_verifier = state_record.get("code_verifier")
+        state_user_id = state_record.get("user_id")
+
+    target_user = user
+    if target_user is None and state_user_id is not None:
+        target_user = db.query(User).filter(User.id == state_user_id).first()
+    if target_user is None:
+        target_user = db.query(User).first()
+    if target_user is None:
+        raise ValueError("Workspace user not found for Gmail OAuth callback.")
+    user = target_user
 
     flow = Flow.from_client_config(
         _build_client_config(),

@@ -186,6 +186,24 @@ export interface SettingsData {
   whatsapp_notifications_enabled: boolean;
 }
 
+export interface AuthUser {
+  id: number;
+  name: string;
+  email: string;
+  created_at: string;
+}
+
+export interface AuthTokenResponse {
+  access_token: string;
+  token_type: string;
+  user: AuthUser;
+}
+
+export interface SetupStatus {
+  has_registered_account: boolean;
+  workspace_email: string | null;
+}
+
 export interface DashboardOverview {
   kpis: {
     total_emails_scanned: number;

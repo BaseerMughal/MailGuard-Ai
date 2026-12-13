@@ -24,7 +24,7 @@ from app.scheduler.manager import monitoring_scheduler
 from app.schemas.schemas import AgentLogOut
 from app.services.gmail_service import get_active_gmail_connection, scan_progress_state
 
-router = APIRouter(prefix="/api/dashboard", tags=["Dashboard"])
+router = APIRouter(prefix="/api/dashboard", tags=["Dashboard"], dependencies=[Depends(get_current_user)])
 
 
 @router.get("/overview")

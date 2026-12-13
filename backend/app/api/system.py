@@ -68,6 +68,6 @@ def run_demo_mode(
     return run_demo_mode_pipeline(db, user)
 
 
-@router.delete("/demo/clear")
+@router.delete("/demo/clear", dependencies=[Depends(get_current_user)])
 def clear_demo_mode(db: Session = Depends(get_db)):
     return clear_demo_data(db)

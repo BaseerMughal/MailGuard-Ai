@@ -11,7 +11,7 @@ from app.models.models import ExtractedEvent, User
 from app.schemas.schemas import EventUpdateIn, ExtractedEventOut
 from app.services.reminder_service import sync_reminders_for_event
 
-router = APIRouter(prefix="/api/events", tags=["Events"])
+router = APIRouter(prefix="/api/events", tags=["Events"], dependencies=[Depends(get_current_user)])
 
 
 def _serialize_event(ev: ExtractedEvent) -> ExtractedEventOut:

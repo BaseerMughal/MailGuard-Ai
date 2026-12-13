@@ -11,7 +11,7 @@ from app.schemas.schemas import EmailDetailOut, EmailOut, ExtractedEventOut, Sca
 from app.services.gmail_service import get_active_gmail_connection, scan_progress_state
 from app.workflows.email_workflow import process_email_through_workflow
 
-router = APIRouter(prefix="/api/emails", tags=["Emails"])
+router = APIRouter(prefix="/api/emails", tags=["Emails"], dependencies=[Depends(get_current_user)])
 
 
 def _serialize_email(e: Email) -> EmailOut:

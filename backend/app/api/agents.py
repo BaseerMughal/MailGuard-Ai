@@ -2,13 +2,14 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import desc, func
 from sqlalchemy.orm import Session
 
+from app.api.deps import get_current_user
 from app.core.config import get_settings
 from app.database.session import get_db
 from app.models.models import AgentLog
 from app.scheduler.manager import monitoring_scheduler
 from app.schemas.schemas import AgentLogOut
 
-router = APIRouter(prefix="/api/agents", tags=["AI Agents"])
+router = APIRouter(prefix="/api/agents", tags=["AI Agents"], dependencies=[Depends(get_current_user)])
 
 AGENT_CATALOG = [
     {

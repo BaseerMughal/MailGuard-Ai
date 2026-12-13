@@ -9,7 +9,7 @@ from app.models.models import Reminder, User
 from app.schemas.schemas import ReminderOut, ReminderUpdateIn
 from app.services.reminder_service import build_daily_digest_summary, send_daily_digest
 
-router = APIRouter(prefix="/api/reminders", tags=["Reminders"])
+router = APIRouter(prefix="/api/reminders", tags=["Reminders"], dependencies=[Depends(get_current_user)])
 
 
 def _serialize_reminder(r: Reminder) -> ReminderOut:

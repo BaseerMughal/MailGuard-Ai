@@ -11,7 +11,7 @@ from app.scheduler.manager import monitoring_scheduler
 from app.schemas.schemas import SettingsPayload
 from app.services.gemini_service import test_gemini_connection
 
-router = APIRouter(prefix="/api/settings", tags=["Settings"])
+router = APIRouter(prefix="/api/settings", tags=["Settings"], dependencies=[Depends(get_current_user)])
 
 
 def _to_bool(val: str, default: bool = True) -> bool:

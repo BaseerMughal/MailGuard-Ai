@@ -237,3 +237,50 @@ def test_event_update_and_cancellation_syncs_reminders():
             assert all(r.status == "cancelled" for r in rems_after)
     finally:
         db.close()
+
+
+def test_user_registration_login_and_route_protection(client: TestClient):
+    # Initially no password is set
+    st0 = client.get("/api/auth/setup-status")
+    assert st0.status_code == 200
+    assert st0.json()["has_registered_account"] is False
+
+    # Register workspace user
+    reg = client.post(
+        "/api/auth/register",
+        json={"name": "Baseer Mughal", "email": "baseer@example.com", "password": "SecurePassword123"},
+    )
+    assert reg.status_code == 200
+    token = reg.json()["access_token"]
+    assert reg.json()["user"]["email"] == "baseer@example.com"
+
+    # Setup status now shows registered account
+    st1 = client.get("/api/auth/setup-status")
+    assert st1.json()["has_registered_account"] is True
+
+    # Unauthenticated access to protected routes is blocked with 401
+    unauth = client.get("/api/dashboard/overview")
+    assert unauth.status_code == 401
+
+    # Wrong password returns 401
+    bad_login = client.post(
+        "/api/auth/login",
+        json={"email": "baseer@example.com", "password": "WrongPassword"},
+    )
+    assert bad_login.status_code == 401
+
+    # Correct login returns valid Bearer token that unlocks protected routes
+    good_login = client.post(
+        "/api/auth/login",
+        json={"email": "baseer@example.com", "password": "SecurePassword123"},
+    )
+    assert good_login.status_code == 200
+    bearer = {"Authorization": f"Bearer {good_login.json()['access_token']}"}
+
+    me = client.get("/api/auth/me", headers=bearer)
+    assert me.status_code == 200
+    assert me.json()["name"] == "Baseer Mughal"
+
+    ov = client.get("/api/dashboard/overview", headers=bearer)
+    assert ov.status_code == 200
+    assert token != ""

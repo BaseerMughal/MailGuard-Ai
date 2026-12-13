@@ -2,6 +2,8 @@ import axios from 'axios';
 import type {
   AgentLogRecord,
   AgentsStatusResponse,
+  AuthTokenResponse,
+  AuthUser,
   DashboardOverview,
   EmailDetail,
   EmailRecord,
@@ -11,16 +13,62 @@ import type {
   ReminderRecord,
   ScanProgress,
   SettingsData,
+  SetupStatus,
 } from '@/types';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
+const TOKEN_STORAGE_KEY = 'mailguard_auth_token';
+
+export function getAuthToken(): string | null {
+  return localStorage.getItem(TOKEN_STORAGE_KEY);
+}
+
+export function setAuthToken(token: string): void {
+  localStorage.setItem(TOKEN_STORAGE_KEY, token);
+}
+
+export function clearAuthToken(): void {
+  localStorage.removeItem(TOKEN_STORAGE_KEY);
+}
 
 export const http = axios.create({
   baseURL: API_BASE,
   timeout: 30000,
 });
 
+http.interceptors.request.use((config) => {
+  const token = getAuthToken();
+  if (token) {
+    config.headers = config.headers || {};
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+http.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error?.response?.status === 401) {
+      const reqUrl: string = error?.config?.url || '';
+      if (!reqUrl.includes('/api/auth/login') && !reqUrl.includes('/api/auth/register')) {
+        clearAuthToken();
+        window.dispatchEvent(new Event('mailguard:unauthorized'));
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
 export const api = {
+  // User Authentication
+  getSetupStatus: () => http.get<SetupStatus>('/api/auth/setup-status').then((r) => r.data),
+  register: (payload: { name: string; email: string; password: string }) =>
+    http.post<AuthTokenResponse>('/api/auth/register', payload).then((r) => r.data),
+  login: (payload: { email: string; password: string }) =>
+    http.post<AuthTokenResponse>('/api/auth/login', payload).then((r) => r.data),
+  getMe: () => http.get<AuthUser>('/api/auth/me').then((r) => r.data),
+  logout: () => http.post('/api/auth/logout').then((r) => r.data),
+
   // Dashboard & Health
   getDashboardOverview: () => http.get<DashboardOverview>('/api/dashboard/overview').then((r) => r.data),
   getHealth: () => http.get('/api/health').then((r) => r.data),
