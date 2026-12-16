@@ -71,8 +71,31 @@ class GeminiClient:
                 last_exc = exc
                 err_str = str(exc).lower()
                 is_rate_limit = "429" in err_str or "quota" in err_str or "resource_exhausted" in err_str
-                if attempt < max_retries and (is_rate_limit or "503" in err_str or "timeout" in err_str):
-                    sleep_sec = 2.0 * attempt
+                is_transient = (
+                    is_rate_limit
+                    or any(
+                        token in err_str
+                        for token in (
+                            "500",
+                            "502",
+                            "503",
+                            "504",
+                            "unavailable",
+                            "timeout",
+                            "timed out",
+                            "10054",
+                            "10060",
+                            "11001",
+                            "getaddrinfo",
+                            "forcibly closed",
+                            "connection",
+                            "reset",
+                            "remoteprotocolerror",
+                        )
+                    )
+                )
+                if attempt < max_retries and is_transient:
+                    sleep_sec = (5.0 * attempt) if is_rate_limit else (2.0 * attempt)
                     logger.warning(
                         "Gemini transient/rate-limit error on attempt %d/%d (%s). Retrying in %.1fs...",
                         attempt,

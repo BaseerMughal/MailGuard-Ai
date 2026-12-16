@@ -145,6 +145,7 @@ def send_whatsapp_message(
     settings = get_settings()
 
     # Prevent duplicate notifications using idempotency key
+    existing: Notification | None = None
     if idempotency_key:
         existing = (
             db.query(Notification)
@@ -159,17 +160,28 @@ def send_whatsapp_message(
     raw_recipient = (recipient_override or settings.WHATSAPP_RECIPIENT_NUMBER or "").strip()
     recipient = normalize_recipient(raw_recipient)
 
-    notification = Notification(
-        email_id=email_id,
-        event_id=event_id,
-        notification_type=notification_type,
-        recipient=recipient or "not-configured",
-        message=safe_message,
-        provider="meta_whatsapp_cloud",
-        status="pending",
-        idempotency_key=idempotency_key,
-    )
-    db.add(notification)
+    if existing is not None:
+        notification = existing
+        notification.email_id = email_id if email_id is not None else notification.email_id
+        notification.event_id = event_id if event_id is not None else notification.event_id
+        notification.notification_type = notification_type
+        notification.recipient = recipient or "not-configured"
+        notification.message = safe_message
+        notification.status = "pending"
+        notification.error_message = None
+        notification.retry_count = (notification.retry_count or 0) + 1
+    else:
+        notification = Notification(
+            email_id=email_id,
+            event_id=event_id,
+            notification_type=notification_type,
+            recipient=recipient or "not-configured",
+            message=safe_message,
+            provider="meta_whatsapp_cloud",
+            status="pending",
+            idempotency_key=idempotency_key,
+        )
+        db.add(notification)
     db.commit()
     db.refresh(notification)
 

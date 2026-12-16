@@ -284,3 +284,20 @@ def test_user_registration_login_and_route_protection(client: TestClient):
     ov = client.get("/api/dashboard/overview", headers=bearer)
     assert ov.status_code == 200
     assert token != ""
+
+
+def test_whatsapp_reanalyze_reuses_failed_idempotency_key():
+    from app.database.session import SessionLocal
+    from app.services.whatsapp_service import send_whatsapp_message
+
+    db = SessionLocal()
+    try:
+        n1 = send_whatsapp_message(db, "First attempt", idempotency_key="email:999:notify")
+        assert n1.status == "not_configured"
+        n2 = send_whatsapp_message(db, "Re-analyzed attempt", idempotency_key="email:999:notify")
+        assert n2.id == n1.id
+        assert n2.retry_count == 1
+        assert n2.message == "Re-analyzed attempt"
+        assert n2.status == "not_configured"
+    finally:
+        db.close()

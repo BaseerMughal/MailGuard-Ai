@@ -63,6 +63,17 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    @app.get("/", tags=["system"])
+    def root() -> dict:
+        return {
+            "app": "MailGuard AI API",
+            "status": "running",
+            "version": "1.0.0",
+            "docs": "/docs",
+            "health": "/api/health",
+            "frontend": cfg.FRONTEND_URL,
+        }
+
     app.include_router(system.router)
     app.include_router(auth.router)
     app.include_router(dashboard.router)
