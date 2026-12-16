@@ -137,7 +137,7 @@ def google_callback(
     db: Session = Depends(get_db),
 ):
     settings = get_settings()
-    frontend = settings.FRONTEND_URL.rstrip("/")
+    frontend = settings.FRONTEND_URL.split(",")[0].strip().rstrip("/")
 
     if error:
         return RedirectResponse(url=f"{frontend}/settings?gmail=error&reason={quote(error)}")
