@@ -16,7 +16,7 @@ services:
         sync: false
       - key: APP_SECRET_KEY
         generateValue: true
-      - key: FERNET_ENCRYPTION_KEY
+      - key: TOKEN_ENCRYPTION_KEY
         sync: false
       - key: FRONTEND_URL
         sync: false
